@@ -1,0 +1,9 @@
+send_command:
+  description: "Sende einen beliebigen DoorLine WebSocket-Befehl."
+  fields:
+    message:
+      description: "Payload nach OpenAPI."
+      example: '{ "ev": "IO_OUT01_SET", "e_state": true }'
+      required: true
+      selector:
+        object:
