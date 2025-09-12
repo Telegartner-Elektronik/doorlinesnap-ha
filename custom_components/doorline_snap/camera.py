@@ -25,6 +25,7 @@ class DoorLineSnapCamera(DoorLineBaseEntity, Camera):
         self._attr_brand = "Telegärtner Elektronik"
         self._attr_model = "DoorLine Snap"
         self._attr_unique_id = f"{host}-{port}-cam-{path}"
+        self._attr_frame_interval = 2.0
 
     @property
     def name(self):
