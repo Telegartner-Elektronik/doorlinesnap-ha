@@ -6,8 +6,10 @@ import logging
 _LOGGER = logging.getLogger(__name__)
 
 
-BUTTON_EVENT_PRESS = "HMI_BUTTON01_STARTPRESS"
-BUTTON_EVENT_RELEASE = "HMI_BUTTON01_RELEASE"
+BUTTON01_EVENT_PRESS = "HMI_BUTTON01_STARTPRESS"
+BUTTON01_EVENT_RELEASE = "HMI_BUTTON01_RELEASE"
+BUTTON02_EVENT_PRESS = "HMI_BUTTON02_STARTPRESS"
+BUTTON02_EVENT_RELEASE = "HMI_BUTTON02_RELEASE"
 IO_EVENT = "IO_IN01_CHANGED"
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -19,10 +21,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
     sensors = []
     host = entry.data["host"]
 
-    button_sensor = DoorLineButton01BinarySensor(entry, "Klingeltaste 1", host)
+    button01_sensor = DoorLineButton01BinarySensor(entry, "Klingeltaste 1", host)
+    button02_sensor = DoorLineButton02BinarySensor(entry, "Klingeltaste 2", host)
     io_sensor = DoorLineInput01BinarySensor(entry, "Schalteingang 1", host)
     conn_sensor = DoorLineSnapConnectionBinarySensor(entry, host)
-    sensors += [button_sensor, io_sensor, conn_sensor]
+    sensors += [button01_sensor, button02_sensor, io_sensor, conn_sensor]
 
     for sensor in sensors:
         entry_data.setdefault("subscribers", []).append(sensor)
@@ -31,10 +34,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async def handle_event(event):
         data = event.data
         ev = data.get("ev")
-        if ev == BUTTON_EVENT_PRESS:
-            button_sensor.set_pressed()
-        elif ev == BUTTON_EVENT_RELEASE:
-            button_sensor.set_released(data.get("e_duration"))
+        if ev == BUTTON01_EVENT_PRESS:
+            button01_sensor.set_pressed()
+        elif ev == BUTTON01_EVENT_RELEASE:
+            button01_sensor.set_released(data.get("e_duration"))
+        if ev == BUTTON02_EVENT_PRESS:
+            button02_sensor.set_pressed()
+        elif ev == BUTTON02_EVENT_RELEASE:
+            button02_sensor.set_released(data.get("e_duration"))
         elif ev == IO_EVENT:
             io_sensor.set_state(data.get("io_in01"))
 
@@ -56,6 +63,50 @@ class DoorLineButton01BinarySensor(DoorLineBaseEntity, BinarySensorEntity):
         super().__init__(entry)
         self._attr_name = name
         self._attr_unique_id = f"{host}_button1"
+        self._is_on = False
+        self._last_duration_ms = None
+        self._attr_device_class = "opening"
+        self._attr_available = False
+        self._pending_available = None
+
+    async def async_added_to_hass(self):
+        if self._pending_available is not None:
+            self.set_available(self._pending_available)
+
+    @property
+    def is_on(self):
+        return not self._is_on
+
+    @property
+    def extra_state_attributes(self):
+        if self._last_duration_ms is not None:
+            return {"last_press_duration_ms": self._last_duration_ms}
+        return {}
+
+    def set_pressed(self):
+        self._is_on = True
+        self.async_write_ha_state()
+
+    def set_released(self, duration=None):
+        self._is_on = False
+        if duration is not None:
+            self._last_duration_ms = duration
+        self.async_write_ha_state()
+
+    def set_available(self, available):
+        if not hasattr(self, "hass") or self.hass is None:
+            self._pending_available = available
+            return
+        self._attr_available = available
+        self.async_write_ha_state()
+
+class DoorLineButton02BinarySensor(DoorLineBaseEntity, BinarySensorEntity):
+    """BinarySensor für Klingeltaste 2"""
+
+    def __init__(self, entry, name, host):
+        super().__init__(entry)
+        self._attr_name = name
+        self._attr_unique_id = f"{host}_button2"
         self._is_on = False
         self._last_duration_ms = None
         self._attr_device_class = "opening"
