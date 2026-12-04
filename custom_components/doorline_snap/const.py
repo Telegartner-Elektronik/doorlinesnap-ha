@@ -1,4 +1,3 @@
-from homeassistant.components.devolo_home_network.const import PRODUCT
 
 DOMAIN = "doorline_snap"
 DEFAULT_HOST = "doorline-snap.local"
